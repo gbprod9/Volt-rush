@@ -2,6 +2,14 @@
 (async () => {
 const { $ } = VR.UI, UI = VR.UI, A = VR.Account;
 await A.init();
+const TIPS = [
+  'Astuce : percute un rival en plein boost pour faire un KO (+100 points).',
+  'Astuce : les orbes rechargent ton boost (+14) et donnent +5 points.',
+  'Astuce : éjecte le porteur de la couronne pour doubler tes points de KO.',
+  'Astuce : enchaîne les KO en moins de 4 secondes pour monter ton combo jusqu’à x5.',
+  'Astuce : le bouclier te protège 1,6 s après chaque réapparition.',
+];
+A.dailyBonus().then(b => { if (b > 0) { UI.toast('Bonus du jour : +100 jetons'); UI.refresh(); } });
 const R = new VR.Renderer($('#game'));
 let sim, me = null, state = 'title', endT = 0;
 
@@ -38,7 +46,7 @@ addEventListener('keydown', e => {
   if (e.code === 'Escape') {
     if (!$('#modal').hidden) { if (!$('#mNo').disabled) $('#modal').hidden = true; }
     else if (!$('#garage').hidden) UI.closeGarage();
-    else if (state === 'play') menu();
+    else if (state === 'play' || state === 'over') menu();
   }
 });
 addEventListener('keyup', e => input.keys.delete(e.code));
@@ -87,7 +95,8 @@ function start() {
   $('#hint').hidden = false; clearTimeout(start.t); start.t = setTimeout(() => $('#hint').hidden = true, 6500);
   $('#feed').innerHTML = ''; UI.show(null);
 }
-function menu() { state = 'title'; newMatch(false); UI.show('title'); }
+function menu() { state = 'title'; newMatch(false); UI.show('title');
+  const tip = $('#tip'); if (tip) tip.textContent = TIPS[Math.random() * TIPS.length | 0]; }
 function finish() {
   state = 'over'; endT = .9;
   const T = VR.CFG.tokens, rank = [...sim.players].sort((a, b) => b.score - a.score).indexOf(me);
@@ -106,6 +115,7 @@ function handle(e) {
       if (e.killer === me) {
         R.shake = 16; VR.Audio.play('ko', me.combo); R.text(e.x, e.y - 40, '+' + e.pts, '#ffd166', 38 + me.combo*5);
         const c = $('#combo'); c.classList.remove('pop'); void c.offsetWidth; c.classList.add('pop');
+        if (me.combo >= 3) UI.feed(`Série de ${me.combo} KO !`);
         navigator.vibrate?.(35);
       } else if (e.victim === me) { R.shake = 26; VR.Audio.play('dead'); navigator.vibrate?.(90); }
       break;

@@ -46,6 +46,7 @@ les paiements réels ne sont pas branchés.
 - Orbes d'énergie, bonus (bouclier, aimant, overdrive), combos et couronne
 - Sons en Web Audio (bouton Son pour couper), vibrations sur mobile
 - Progression sauvegardée en local (pseudo, meilleur score, jetons, inventaire)
+- Bonus de connexion quotidien (+100 jetons) et astuces affichées sur l'écran titre
 - Version en un seul fichier (`volt-rush.html`) régénérable avec `python3 build.py`
 
 ## Structure

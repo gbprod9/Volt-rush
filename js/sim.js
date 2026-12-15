@@ -19,7 +19,8 @@ VR.Sim = class {
   }
   addPlayer(name, loadout, bot) {
     const p = { id:this.nextId++, name, loadout, bot, score:0, kos:0, combo:0, comboT:0, bestCombo:0,
-      fx:{shield:0, magnet:0, overdrive:0}, ai:{t:0, x:1, y:0, boost:false, aggro:.35 + Math.random() * .5} };
+      fx:{shield:0, magnet:0, overdrive:0}, ai:{t:0, x:1, y:0, boost:false, aggro:.35 + Math.random() * .5,
+        skill: bot ? .72 + Math.random() * .23 : 1} };
     this.spawn(p); this.players.push(p); return p;
   }
   spawn(p) {
@@ -100,7 +101,7 @@ VR.Sim = class {
       p.boosting = !!inp.boost && (p.energy > 1 || p.fx.overdrive > 0);
       if (p.boosting && !p.fx.overdrive) p.energy = Math.max(0, p.energy - C.boostDrain * dt);
       if (!p.boosting) p.energy = Math.min(C.energyMax, p.energy + 5 * dt);
-      const skill = p.bot ? .82 : 1;
+      const skill = p.bot ? p.ai.skill : 1;
       if (p.boosting) { p.vx += Math.cos(p.a) * C.boostAccel * skill * dt; p.vy += Math.sin(p.a) * C.boostAccel * skill * dt; }
       else { p.vx += ix * C.accel * skill * dt; p.vy += iy * C.accel * skill * dt; }
       // glisse : la vitesse latérale s'amortit plus vite que la vitesse frontale
@@ -123,12 +124,15 @@ VR.Sim = class {
       const a = this.players[i], b = this.players[j];
       if (a.dead || b.dead) continue;
       const dx = b.x-a.x, dy = b.y-a.y, d = Math.hypot(dx, dy);
-      if (d >= R2 || d === 0) continue;
-      const nx = dx/d, ny = dy/d, av = a.vx*nx + a.vy*ny, bv = -(b.vx*nx + b.vy*ny);
+      if (d >= R2) continue;
+      // Chevauchement exact (d === 0) : on sépare sur l'axe x au lieu de rester collés.
+      let nx, ny, dd = d;
+      if (d === 0) { nx = 1; ny = 0; dd = 0.001; } else { nx = dx/d; ny = dy/d; }
+      const av = a.vx*nx + a.vy*ny, bv = -(b.vx*nx + b.vy*ny);
       const aHit = a.boosting && av > C.koSpeed, bHit = b.boosting && bv > C.koSpeed;
       if (aHit && !bHit && b.fx.shield <= 0) { this.ko(a, b); continue; }
       if (bHit && !aHit && a.fx.shield <= 0) { this.ko(b, a); continue; }
-      const push = (R2 - d) / 2;
+      const push = (R2 - dd) / 2;
       a.x -= nx*push; a.y -= ny*push; b.x += nx*push; b.y += ny*push;
       const imp = Math.max(0, av + bv) * .75 + (aHit || bHit ? 350 : 60);
       a.vx -= nx*imp; a.vy -= ny*imp; b.vx += nx*imp; b.vy += ny*imp;
