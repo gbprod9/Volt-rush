@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Volt Rush</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;700&family=Inter:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="game"></canvas>
+
+<div id="hud" hidden>
+  <div id="stats"><b id="timer">1:30</b><span id="score">0</span>
+    <div id="energy"><i></i></div><small>BOOST</small></div>
+  <ol id="board"></ol>
+  <div id="combo"></div>
+  <div id="feed"></div>
+  <div id="respawn" hidden>Éjecté</div>
+  <div id="hint"></div>
+  <div id="touch" hidden><div id="stick"><i></i></div><button id="boostBtn" type="button">BOOST</button></div>
+</div>
+
+<div id="topbar">
+  <span id="wallet"><i class="coin"></i><b>0</b></span>
+  <button id="mute" type="button">Son : oui</button>
+  <button id="quit" type="button" hidden>Menu</button>
+</div>
+
+<section id="title" class="screen">
+  <h1>VOLT<em>RUSH</em></h1>
+  <p>Charge ton boost. Fonce dans les autres. Vole la couronne.</p>
+  <canvas id="profile" width="520" height="220"></canvas>
+  <input id="name" maxlength="14" placeholder="Ton pseudo" aria-label="Pseudo" autocomplete="off">
+  <div class="row"><button id="play" class="primary" type="button">Jouer</button>
+  <button data-open="garage" type="button">Garage et boutique</button></div>
+  <small id="best"></small>
+</section>
+
+<section id="over" class="screen" hidden>
+  <h2 id="overTitle"></h2>
+  <div id="overStats"></div>
+  <ol id="overBoard"></ol>
+  <div class="row"><button id="again" class="primary" type="button">Rejouer</button>
+  <button data-open="garage" type="button">Garage et boutique</button></div>
+</section>
+
+<section id="garage" class="screen" hidden>
+  <div class="panel">
+    <header><h2>Garage</h2><button id="closeGarage" type="button">Fermer</button></header>
+    <div class="gbody">
+      <div class="stage"><canvas id="preview" width="640" height="520"></canvas>
+        <div id="detail"></div></div>
+      <div class="catalog"><nav id="tabs"></nav><div id="items"></div></div>
+    </div>
+  </div>
+</section>
+
+<div id="modal" hidden>
+  <div class="box" role="dialog" aria-modal="true">
+    <small>PAIEMENT SIMULÉ · AUCUN DÉBIT</small>
+    <h3></h3><p></p>
+    <div class="row"><button id="mOk" class="primary" type="button">Confirmer l'achat</button>
+    <button id="mNo" type="button">Annuler</button></div>
+  </div>
+</div>
+<div id="toast" role="status"></div>
+
+<script src="js/config.js"></script>
+<script src="js/services.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/sim.js"></script>
+<script src="js/render.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
