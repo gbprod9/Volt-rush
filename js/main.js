@@ -1,5 +1,11 @@
 // Boucle de jeu, entrées (clavier / souris / tactile) et orchestration.
 (async () => {
+// PWA : service worker, GitHub Pages seulement (jamais dans l'iframe itch.io).
+try {
+  if ('serviceWorker' in navigator && location.hostname.endsWith('github.io')) {
+    navigator.serviceWorker.register('sw.js').catch(() => {});
+  }
+} catch (e) {}
 const { $ } = VR.UI, UI = VR.UI, A = VR.Account;
 await A.init();
 const TIPS = [

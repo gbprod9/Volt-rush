@@ -4,6 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Volt Rush</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#080914">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Volt Rush">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;700&family=Inter:wght@400;500;600&display=swap">
 <style>
 /* Arène néon, thème sombre unique */
@@ -902,6 +909,12 @@ const UI = VR.UI = {
 <script>
 // Boucle de jeu, entrées (clavier / souris / tactile) et orchestration.
 (async () => {
+// PWA : service worker, GitHub Pages seulement (jamais dans l'iframe itch.io).
+try {
+  if ('serviceWorker' in navigator && location.hostname.endsWith('github.io')) {
+    navigator.serviceWorker.register('sw.js').catch(() => {});
+  }
+} catch (e) {}
 const { $ } = VR.UI, UI = VR.UI, A = VR.Account;
 await A.init();
 const TIPS = [
