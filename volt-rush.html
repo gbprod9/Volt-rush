@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="fr">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -30,6 +30,8 @@ button.primary{background:var(--accent);border-color:var(--accent);color:#04110f
 .coin{display:inline-block;width:12px;height:12px;border-radius:50%;background:var(--gold);box-shadow:0 0 8px var(--gold);vertical-align:-1px;margin-right:6px}
 #topbar{position:fixed;z-index:6;left:50%;transform:translateX(-50%);bottom:calc(10px + env(safe-area-inset-bottom,0px));display:flex;gap:8px;align-items:center}
 #topbar>*{background:var(--panel);border:1px solid var(--line);border-radius:99px;padding:6px 12px;font-size:12px;white-space:nowrap}
+#topbar select{background:var(--panel);border:1px solid var(--line);border-radius:99px;padding:6px 8px;font-size:12px;color:inherit;cursor:pointer}
+#topbar select option{background:#10132a;color:#eef1ff}
 #wallet b{font-variant-numeric:tabular-nums}
 .screen{position:fixed;inset:0;z-index:4;display:flex;flex-direction:column;align-items:center;justify-content:safe center;gap:14px;overflow-y:auto;
  padding:calc(20px + env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) calc(64px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));background:#080914b8;text-align:center}
@@ -118,24 +120,25 @@ body.touch #hint{bottom:calc(182px + env(safe-area-inset-bottom,0px))}
   <ol id="board"></ol>
   <div id="combo"></div>
   <div id="feed"></div>
-  <div id="respawn" hidden>Éjecté</div>
+  <div id="respawn" hidden>Ejected!</div>
   <div id="hint"></div>
   <div id="touch" hidden><div id="stick"><i></i></div><button id="boostBtn" type="button">BOOST</button></div>
 </div>
 
 <div id="topbar">
   <span id="wallet"><i class="coin"></i><b>0</b></span>
-  <button id="mute" type="button">Son : oui</button>
+  <select id="lang" aria-label="Language"><option value="en">EN</option><option value="fr">FR</option></select>
+  <button id="mute" type="button">Sound: on</button>
   <button id="quit" type="button" hidden>Menu</button>
 </div>
 
 <section id="title" class="screen">
   <h1>VOLT<em>RUSH</em></h1>
-  <p>Charge ton boost. Fonce dans les autres. Vole la couronne.</p>
+  <p id="tagline">Charge your boost. Ram the others. Steal the crown.</p>
   <canvas id="profile" width="520" height="220"></canvas>
-  <input id="name" maxlength="14" placeholder="Ton pseudo" aria-label="Pseudo" autocomplete="off">
-  <div class="row"><button id="play" class="primary" type="button">Jouer</button>
-  <button data-open="garage" type="button">Garage et boutique</button></div>
+  <input id="name" maxlength="14" placeholder="Your nickname" aria-label="Nickname" autocomplete="off">
+  <div class="row"><button id="play" class="primary" type="button">Play</button>
+  <button data-open="garage" type="button">Garage &amp; shop</button></div>
   <small id="tip"></small>
   <small id="best"></small>
 </section>
@@ -144,13 +147,13 @@ body.touch #hint{bottom:calc(182px + env(safe-area-inset-bottom,0px))}
   <h2 id="overTitle"></h2>
   <div id="overStats"></div>
   <ol id="overBoard"></ol>
-  <div class="row"><button id="again" class="primary" type="button">Rejouer</button>
-  <button data-open="garage" type="button">Garage et boutique</button></div>
+  <div class="row"><button id="again" class="primary" type="button">Play again</button>
+  <button data-open="garage" type="button">Garage &amp; shop</button></div>
 </section>
 
 <section id="garage" class="screen" hidden>
   <div class="panel">
-    <header><h2>Garage</h2><button id="closeGarage" type="button">Fermer</button></header>
+    <header><h2>Garage</h2><button id="closeGarage" type="button">Close</button></header>
     <div class="gbody">
       <div class="stage"><canvas id="preview" width="640" height="520"></canvas>
         <div id="detail"></div></div>
@@ -161,10 +164,10 @@ body.touch #hint{bottom:calc(182px + env(safe-area-inset-bottom,0px))}
 
 <div id="modal" hidden>
   <div class="box" role="dialog" aria-modal="true">
-    <small>PAIEMENT SIMULÉ · AUCUN DÉBIT</small>
+    <small id="modalNote">SIMULATED PAYMENT · NO CHARGE</small>
     <h3></h3><p></p>
-    <div class="row"><button id="mOk" class="primary" type="button">Confirmer l'achat</button>
-    <button id="mNo" type="button">Annuler</button></div>
+    <div class="row"><button id="mOk" class="primary" type="button">Confirm purchase</button>
+    <button id="mNo" type="button">Cancel</button></div>
   </div>
 </div>
 <div id="toast" role="status"></div>
@@ -181,45 +184,181 @@ VR.CFG = {
   powerups: 5, powerTime: { shield: 7, magnet: 8, overdrive: 5 },
   tokens: { per: 8, base: 25, win: 150, podium: 70 }, // 1 jeton / 8 points + bonus
 };
+// Language: ?lang= wins, then localStorage bearhub_lang, then English (game default).
+VR.lang = (() => {
+  try {
+    const q = new URLSearchParams(location.search).get('lang');
+    if (q === 'fr' || q === 'en') return q;
+    const s = localStorage.getItem('bearhub_lang');
+    if (s === 'fr' || s === 'en') return s;
+  } catch {}
+  return 'en';
+})();
+document.documentElement.lang = VR.lang;
+VR.setLang = l => {
+  VR.lang = l === 'fr' ? 'fr' : 'en';
+  try { localStorage.setItem('bearhub_lang', VR.lang); } catch {}
+  document.documentElement.lang = VR.lang;
+};
+// All player-visible strings, English first, French second.
+VR.I18N = {
+  en: {
+    tagline: 'Charge your boost. Ram the others. Steal the crown.',
+    namePlaceholder: 'Your nickname',
+    nameLabel: 'Nickname',
+    play: 'Play',
+    playAgain: 'Play again',
+    garageShop: 'Garage & shop',
+    close: 'Close',
+    menu: 'Menu',
+    soundOn: 'Sound: on',
+    soundOff: 'Sound: off',
+    ejected: 'Ejected!',
+    simPayment: 'SIMULATED PAYMENT · NO CHARGE',
+    confirmPurchase: 'Confirm purchase',
+    cancel: 'Cancel',
+    processing: 'Processing payment…',
+    best: n => `Best: ${n} points`,
+    tokens: 'tokens',
+    simulated: 'simulated',
+    buyPack: 'Buy pack',
+    for: 'for',
+    equipped: 'Equipped',
+    equip: 'Equip',
+    owned: 'Owned',
+    unlockFor: n => `Unlock for ${n} tokens`,
+    needMore: n => `You need ${n} more tokens`,
+    viewPack: n => `View pack ${n}`,
+    tokensTitle: 'Tokens',
+    tokensDesc: 'You earn some every match. The packs on the side simulate a purchase to test the flow: nothing is charged.',
+    contains: 'Contains: ',
+    boomDesc: ' · triggers when you KO a rival',
+    trailDesc: ' · visible behind you, stronger while boosting',
+    bodyDesc: ' · visible to everyone in the arena',
+    win: 'Victory',
+    rank: r => `${r === 1 ? '1st' : r === 2 ? '2nd' : r === 3 ? '3rd' : r + 'th'} place`,
+    points: 'points',
+    bestCombo: 'best combo',
+    hintTouch: 'Drag to drive, BOOST to ram',
+    hintKeys: 'Mouse or WASD to drive · Space or click to boost · Ram in boost to score a KO',
+    dailyBonus: 'Daily bonus: +100 tokens',
+    you: 'You',
+    ejectedFeed: (k, v, c) => `${k} ejected ${v}${c ? ' (crown)' : ''}`,
+    streak: n => `${n}-KO streak!`,
+    unlockedEquipped: 'Unlocked and equipped',
+    tabs: ['Bodies', 'Trails', 'Blasts', 'Packs', 'Tokens'],
+    tips: [
+      'Tip: ram a rival at full boost to score a KO (+100 points).',
+      'Tip: orbs recharge your boost (+14) and give +5 points.',
+      'Tip: eject the crown holder to double your KO points.',
+      'Tip: chain KOs within 4 seconds to build your combo up to x5.',
+      'Tip: the shield protects you for 1.6 s after each respawn.',
+    ],
+  },
+  fr: {
+    tagline: 'Charge ton boost. Fonce dans les autres. Vole la couronne.',
+    namePlaceholder: 'Ton pseudo',
+    nameLabel: 'Pseudo',
+    play: 'Jouer',
+    playAgain: 'Rejouer',
+    garageShop: 'Garage et boutique',
+    close: 'Fermer',
+    menu: 'Menu',
+    soundOn: 'Son : oui',
+    soundOff: 'Son : non',
+    ejected: 'Éjecté',
+    simPayment: 'PAIEMENT SIMULÉ · AUCUN DÉBIT',
+    confirmPurchase: "Confirmer l'achat",
+    cancel: 'Annuler',
+    processing: 'Paiement en cours…',
+    best: n => `Record : ${n} points`,
+    tokens: 'jetons',
+    simulated: 'simulé',
+    buyPack: 'Acheter un pack',
+    for: 'pour',
+    equipped: 'Équipé',
+    equip: 'Équiper',
+    owned: 'Possédé',
+    unlockFor: n => `Débloquer pour ${n} jetons`,
+    needMore: n => `Il te manque ${n} jetons`,
+    viewPack: n => `Voir le pack ${n}`,
+    tokensTitle: 'Jetons',
+    tokensDesc: "Tu en gagnes à chaque partie. Les packs ci-contre simulent un achat pour tester le parcours : rien n'est débité.",
+    contains: 'Contient : ',
+    boomDesc: ' · se déclenche quand tu élimines un rival',
+    trailDesc: ' · visible derrière toi, amplifié en boost',
+    bodyDesc: ' · visible par tous dans l’arène',
+    win: 'Victoire',
+    rank: r => `${r}e place`,
+    points: 'points',
+    bestCombo: 'meilleur combo',
+    hintTouch: 'Glisse pour conduire, BOOST pour foncer',
+    hintKeys: 'Souris ou WASD pour conduire · Espace ou clic pour booster · Percute en boost pour faire un KO',
+    dailyBonus: 'Bonus du jour : +100 jetons',
+    you: 'Toi',
+    ejectedFeed: (k, v, c) => `${k} a éjecté ${v}${c ? ' (couronne)' : ''}`,
+    streak: n => `Série de ${n} KO !`,
+    unlockedEquipped: 'Débloqué et équipé',
+    tabs: ['Carrosseries', 'Sillages', 'Explosions', 'Packs', 'Jetons'],
+    tips: [
+      'Astuce : percute un rival en plein boost pour faire un KO (+100 points).',
+      'Astuce : les orbes rechargent ton boost (+14) et donnent +5 points.',
+      'Astuce : éjecte le porteur de la couronne pour doubler tes points de KO.',
+      'Astuce : enchaîne les KO en moins de 4 secondes pour monter ton combo jusqu’à x5.',
+      'Astuce : le bouclier te protège 1,6 s après chaque réapparition.',
+    ],
+  },
+};
+VR.t = (k, ...a) => {
+  const d = VR.I18N[VR.lang] || VR.I18N.en;
+  const s = d[k] !== undefined ? d[k] : VR.I18N.en[k];
+  return typeof s === 'function' ? s(...a) : s;
+};
+// Item / pack names: name is English, fr holds the French name when different.
+VR.itemName = it => (VR.lang === 'fr' && it.fr) ? it.fr : it.name;
+VR.packName = p => (VR.lang === 'fr' && p.fr) ? p.fr : p.name;
+VR.packDesc = p => (VR.lang === 'fr' && p.frDesc) ? p.frDesc : p.desc;
+VR.packPrice = p => (VR.lang === 'fr' && p.frPrice) ? p.frPrice : p.price;
+VR.rarityName = r => (VR.RARITY[VR.lang] || VR.RARITY.en)[r];
 VR.BOTS = ['Zéphyr','Pixelle','Turbo_Tom','NovaKid','Mistral','Ricochet','Kimchi','Ampère','Lynx','Orbital','Chrono','Vex'];
 
-VR.RARITY = ['Commun','Rare','Épique','Légendaire'];
+VR.RARITY = { en:['Common','Rare','Epic','Legendary'], fr:['Commun','Rare','Épique','Légendaire'] };
 // pack: si présent, l'item ne s'obtient que via ce pack thématique
 VR.ITEMS = [
   {id:'b_cyan',   type:'body', name:'Volt',     r:0, price:0,    style:'solid',   c:['#2ff3e0','#0b7f8a']},
-  {id:'b_citron', type:'body', name:'Citron',   r:0, price:0,    style:'stripe',  c:['#e8ff47','#4b5200']},
-  {id:'b_damier', type:'body', name:'Damier',   r:1, price:300,  style:'checker', c:['#f5f5f5','#e0303f']},
+  {id:'b_citron', type:'body', name:'Lemon',    fr:'Citron', r:0, price:0,    style:'stripe',  c:['#e8ff47','#4b5200']},
+  {id:'b_damier', type:'body', name:'Checker',  fr:'Damier', r:1, price:300,  style:'checker', c:['#f5f5f5','#e0303f']},
   {id:'b_circuit',type:'body', name:'Circuit',  r:2, price:750,  style:'circuit', c:['#0c3b2a','#4dff9b']},
   {id:'b_holo',   type:'body', name:'Holo',     r:3, price:1800, style:'holo',    c:['#ffffff','#ffffff']},
   {id:'b_sunset', type:'body', name:'Sunset 84',r:2, pack:'synth',  style:'sunset',c:['#ff3d8b','#ffb347']},
   {id:'b_bio',    type:'body', name:'Biohazard',r:2, pack:'toxic',  style:'spots', c:['#a6ff00','#4a1a7a']},
-  {id:'b_nebula', type:'body', name:'Nébuleuse',r:3, pack:'cosmos', style:'stars', c:['#3b1d8f','#e58bff']},
+  {id:'b_nebula', type:'body', name:'Nebula',   fr:'Nébuleuse', r:3, pack:'cosmos', style:'stars', c:['#3b1d8f','#e58bff']},
 
-  {id:'t_neon',   type:'trail', name:'Néon',    r:0, price:0,    style:'line',   c:['#2ff3e0']},
-  {id:'t_flame',  type:'trail', name:'Flammes', r:1, price:400,  style:'flame',  c:['#ffe066','#ff7a1a','#ff2d2d']},
+  {id:'t_neon',   type:'trail', name:'Neon',    fr:'Néon',   r:0, price:0,    style:'line',   c:['#2ff3e0']},
+  {id:'t_flame',  type:'trail', name:'Flames',  fr:'Flammes',r:1, price:400,  style:'flame',  c:['#ffe066','#ff7a1a','#ff2d2d']},
   {id:'t_pixel',  type:'trail', name:'Pixels',  r:2, price:650,  style:'pixel',  c:['#ff3d8b','#2ff3e0','#e8ff47']},
-  {id:'t_prism',  type:'trail', name:'Prisme',  r:3, price:1400, style:'prism',  c:[]},
+  {id:'t_prism',  type:'trail', name:'Prism',   fr:'Prisme', r:3, price:1400, style:'prism',  c:[]},
   {id:'t_grid',   type:'trail', name:'Laser 84',r:2, pack:'synth',  style:'twin', c:['#ff3d8b','#7b61ff']},
-  {id:'t_slime',  type:'trail', name:'Bave',    r:2, pack:'toxic',  style:'blob', c:['#a6ff00','#5fbf00']},
-  {id:'t_star',   type:'trail', name:'Comète',  r:3, pack:'cosmos', style:'star', c:['#ffffff','#e58bff','#7aa2ff']},
+  {id:'t_slime',  type:'trail', name:'Slime',   fr:'Bave',   r:2, pack:'toxic',  style:'blob', c:['#a6ff00','#5fbf00']},
+  {id:'t_star',   type:'trail', name:'Comet',   fr:'Comète', r:3, pack:'cosmos', style:'star', c:['#ffffff','#e58bff','#7aa2ff']},
 
-  {id:'e_spark',  type:'boom', name:'Étincelles',r:0, price:0,    style:'spark',   c:['#2ff3e0','#ffffff']},
-  {id:'e_confetti',type:'boom',name:'Confettis', r:1, price:350,  style:'confetti',c:['#ff3d8b','#2ff3e0','#e8ff47','#7b61ff']},
+  {id:'e_spark',  type:'boom', name:'Sparks',   fr:'Étincelles',r:0, price:0,    style:'spark',   c:['#2ff3e0','#ffffff']},
+  {id:'e_confetti',type:'boom',name:'Confetti', fr:'Confettis', r:1, price:350,  style:'confetti',c:['#ff3d8b','#2ff3e0','#e8ff47','#7b61ff']},
   {id:'e_vortex', type:'boom', name:'Vortex',    r:2, price:800,  style:'vortex',  c:['#7b61ff','#2ff3e0']},
   {id:'e_nova',   type:'boom', name:'Supernova', r:3, price:1600, style:'nova',    c:['#ffffff','#ffd166','#ff7a1a']},
   {id:'e_retro',  type:'boom', name:'Game Over', r:2, pack:'synth',  style:'confetti',c:['#ff3d8b','#ffb347','#7b61ff']},
-  {id:'e_acid',   type:'boom', name:'Acide',     r:2, pack:'toxic',  style:'spark',   c:['#a6ff00','#e8ff47','#4dff9b']},
-  {id:'e_hole',   type:'boom', name:'Trou noir', r:3, pack:'cosmos', style:'vortex',  c:['#e58bff','#3b1d8f']},
+  {id:'e_acid',   type:'boom', name:'Acid',     fr:'Acide',  r:2, pack:'toxic',  style:'spark',   c:['#a6ff00','#e8ff47','#4dff9b']},
+  {id:'e_hole',   type:'boom', name:'Black Hole', fr:'Trou noir', r:3, pack:'cosmos', style:'vortex',  c:['#e58bff','#3b1d8f']},
 ];
 VR.PACKS = [
-  {id:'synth', name:'Synthwave', price:1500, desc:'Coucher de soleil, lasers doubles et explosion rétro.'},
-  {id:'toxic', name:'Toxique',   price:1900, desc:'Carrosserie contaminée, sillage de bave et KO à l’acide.'},
-  {id:'cosmos',name:'Cosmos',    price:2800, desc:'Nébuleuse, traînée de comète et KO en trou noir.'},
+  {id:'synth', name:'Synthwave', price:1500, desc:'Sunset, twin lasers and a retro explosion.', frDesc:'Coucher de soleil, lasers doubles et explosion rétro.'},
+  {id:'toxic', name:'Toxic', fr:'Toxique', price:1900, desc:'Contaminated bodywork, slime trail and acid KO.', frDesc:'Carrosserie contaminée, sillage de bave et KO à l’acide.'},
+  {id:'cosmos',name:'Cosmos',    price:2800, desc:'Nebula, comet trail and black-hole KO.', frDesc:'Nébuleuse, traînée de comète et KO en trou noir.'},
 ];
 VR.TOKEN_PACKS = [
-  {id:'starter', name:'Pack Débutant',   tokens:500,  price:'2,99 $'},
-  {id:'pro',     name:'Pack Pro',        tokens:2500, price:'9,99 $'},
-  {id:'legend',  name:'Pack Légendaire', tokens:8000, price:'24,99 $'},
+  {id:'starter', name:'Starter Pack',   fr:'Pack Débutant',   tokens:500,  price:'$2.99',  frPrice:'2,99 $'},
+  {id:'pro',     name:'Pro Pack',        fr:'Pack Pro',        tokens:2500, price:'$9.99',  frPrice:'9,99 $'},
+  {id:'legend',  name:'Legendary Pack',  fr:'Pack Légendaire', tokens:8000, price:'$24.99', frPrice:'24,99 $'},
 ];
 VR.item = id => VR.ITEMS.find(i => i.id === id);
 VR.DEFAULT_LOADOUT = {body:'b_cyan', trail:'t_neon', boom:'e_spark'};
@@ -617,7 +756,8 @@ class FX {
   }
 }
 
-const POWER = { shield:{c:'#4da3ff', l:'Bouclier'}, magnet:{c:'#c46bff', l:'Aimant'}, overdrive:{c:'#ffd166', l:'Surcharge'} };
+const POWER = { shield:{c:'#4da3ff', en:'Shield', fr:'Bouclier'}, magnet:{c:'#c46bff', en:'Magnet', fr:'Aimant'}, overdrive:{c:'#ffd166', en:'Overdrive', fr:'Surcharge'} };
+VR.powerLabel = k => POWER[k][VR.lang] || POWER[k].en;
 function powerIcon(g, kind) {
   g.strokeStyle = '#fff'; g.lineWidth = 3.5; g.lineJoin = g.lineCap = 'round'; g.beginPath();
   if (kind === 'shield') { g.moveTo(0,-13); g.lineTo(12,-7); g.lineTo(10,7); g.lineTo(0,14); g.lineTo(-10,7); g.lineTo(-12,-7); g.closePath(); }
@@ -731,10 +871,11 @@ VR.drawCar = drawCar; VR.FX = FX; VR.Renderer = Renderer; VR.POWER = POWER;
 // Écrans, HUD, garage et boutique (DOM uniquement).
 (() => {
 const $ = s => document.querySelector(s);
+const t = VR.t;
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const fmt = n => Math.round(n).toLocaleString('fr-CA');
+const fmt = n => Math.round(n).toLocaleString(VR.lang === 'fr' ? 'fr-CA' : 'en-CA');
 const A = VR.Account;
-const TABS = [['body','Carrosseries'],['trail','Sillages'],['boom','Explosions'],['packs','Packs'],['tokens','Jetons']];
+const TABS = ['body','trail','boom','packs','tokens'];
 
 const UI = VR.UI = {
   $, tab:'body', sel:null, previewLoadout:null, boardT:0,
@@ -742,7 +883,24 @@ const UI = VR.UI = {
     clearTimeout(this.tt); this.tt = setTimeout(() => t.classList.remove('on'), 2200); },
   refresh() {
     $('#wallet b').textContent = fmt(A.data.tokens);
-    $('#best').textContent = A.data.best ? `Record : ${fmt(A.data.best)} points` : '';
+    $('#best').textContent = A.data.best ? t('best', fmt(A.data.best)) : '';
+  },
+  applyLang() {
+    $('#tagline').textContent = t('tagline');
+    $('#name').placeholder = t('namePlaceholder');
+    $('#name').setAttribute('aria-label', t('nameLabel'));
+    $('#play').textContent = t('play');
+    $('#again').textContent = t('playAgain');
+    document.querySelectorAll('[data-open="garage"]').forEach(b => b.textContent = t('garageShop'));
+    $('#closeGarage').textContent = t('close');
+    $('#quit').textContent = t('menu');
+    $('#mute').textContent = t(VR.Audio.on ? 'soundOn' : 'soundOff');
+    $('#respawn').textContent = t('ejected');
+    $('#modalNote').textContent = t('simPayment');
+    $('#mOk').textContent = t('confirmPurchase');
+    $('#mNo').textContent = t('cancel');
+    this.refresh();
+    if (!$('#garage').hidden) this.setTab(this.tab);
   },
   show(id) {
     for (const s of ['title','over','garage']) $('#'+s).hidden = s !== id;
@@ -756,7 +914,7 @@ const UI = VR.UI = {
   closeGarage() { this.show(this.from || 'title'); },
   setTab(tab) {
     this.tab = tab;
-    $('#tabs').innerHTML = TABS.map(([k, l]) => `<button type="button" data-tab="${k}" class="${k === tab ? 'on' : ''}">${l}</button>`).join('');
+    $('#tabs').innerHTML = TABS.map((k, i) => `<button type="button" data-tab="${k}" class="${k === tab ? 'on' : ''}">${t('tabs')[i]}</button>`).join('');
     this.select(tab === 'packs' ? VR.PACKS[0].id : tab === 'tokens' ? null : A.data.loadout[tab]);
   },
   select(id) {
@@ -771,43 +929,43 @@ const UI = VR.UI = {
     const box = $('#items');
     if (this.tab === 'tokens') {
       box.innerHTML = VR.TOKEN_PACKS.map(p => `<button type="button" class="item" data-buytokens="${p.id}">
-        <b>${p.name}</b><span><i class="coin"></i>${fmt(p.tokens)} jetons</span><small>${p.price} · simulé</small><span>Acheter un pack</span></button>`).join('');
+        <b>${VR.packName(p)}</b><span><i class="coin"></i>${fmt(p.tokens)} ${t('tokens')}</span><small>${VR.packPrice(p)} · ${t('simulated')}</small><span>${t('buyPack')}</span></button>`).join('');
       return;
     }
     const list = this.tab === 'packs' ? VR.PACKS : VR.ITEMS.filter(i => i.type === this.tab);
     box.innerHTML = list.map(it => {
       const pk = this.tab === 'packs';
       const owned = pk ? A.ownsPack(it.id) : A.owns(it.id);
-      const state = pk ? (owned ? 'Possédé' : fmt(it.price) + ' jetons')
-        : A.data.loadout[it.type] === it.id ? 'Équipé' : owned ? 'Possédé'
-        : it.pack ? 'Pack ' + VR.PACKS.find(p => p.id === it.pack).name : fmt(it.price) + ' jetons';
+      const state = pk ? (owned ? t('owned') : fmt(it.price) + ' ' + t('tokens'))
+        : A.data.loadout[it.type] === it.id ? t('equipped') : owned ? t('owned')
+        : it.pack ? 'Pack ' + VR.packName(VR.PACKS.find(p => p.id === it.pack)) : fmt(it.price) + ' ' + t('tokens');
       const r = pk ? (it.id === 'cosmos' ? 3 : 2) : it.r;
       return `<button type="button" class="item ${it.id === this.sel ? 'sel' : ''}" data-id="${it.id}">
         <canvas width="240" height="140" data-thumb="${it.id}"></canvas>
-        <span class="r r${r}">${pk ? '3 items' : VR.RARITY[r]}</span><b>${it.name}</b><small>${state}</small></button>`;
+        <span class="r r${r}">${pk ? '3 items' : VR.rarityName(r)}</span><b>${pk ? VR.packName(it) : VR.itemName(it)}</b><small>${state}</small></button>`;
     }).join('');
   },
   renderDetail() {
     const d = $('#detail');
-    if (this.tab === 'tokens') { d.innerHTML = `<h3>Jetons</h3><p>Tu en gagnes à chaque partie. Les packs ci-contre simulent un achat pour tester le parcours : rien n'est débité.</p>`; return; }
+    if (this.tab === 'tokens') { d.innerHTML = `<h3>${t('tokensTitle')}</h3><p>${t('tokensDesc')}</p>`; return; }
     let name, desc, price, owned, equipped, locked = null;
     if (this.tab === 'packs') {
       const p = VR.PACKS.find(p => p.id === this.sel);
-      name = 'Pack ' + p.name; desc = p.desc + ' Contient : ' + VR.ITEMS.filter(i => i.pack === p.id).map(i => i.name).join(', ') + '.';
+      name = 'Pack ' + VR.packName(p); desc = VR.packDesc(p) + ' ' + t('contains') + VR.ITEMS.filter(i => i.pack === p.id).map(i => VR.itemName(i)).join(', ') + '.';
       price = p.price; owned = A.ownsPack(p.id);
       equipped = VR.ITEMS.filter(i => i.pack === p.id).every(i => A.data.loadout[i.type] === i.id);
     } else {
       const it = VR.item(this.sel);
-      name = it.name; price = it.price; owned = A.owns(it.id); equipped = A.data.loadout[it.type] === it.id;
-      desc = VR.RARITY[it.r] + (it.type === 'boom' ? ' · se déclenche quand tu élimines un rival' : it.type === 'trail' ? ' · visible derrière toi, amplifié en boost' : ' · visible par tous dans l’arène');
+      name = VR.itemName(it); price = it.price; owned = A.owns(it.id); equipped = A.data.loadout[it.type] === it.id;
+      desc = VR.rarityName(it.r) + (it.type === 'boom' ? t('boomDesc') : it.type === 'trail' ? t('trailDesc') : t('bodyDesc'));
       if (it.pack && !owned) locked = VR.PACKS.find(p => p.id === it.pack);
     }
     let btn;
-    if (equipped) btn = `<button type="button" disabled>Équipé</button>`;
-    else if (owned) btn = `<button type="button" class="primary" data-act="equip">Équiper</button>`;
-    else if (locked) btn = `<button type="button" class="primary" data-act="gopack" data-pack="${locked.id}">Voir le pack ${locked.name}</button>`;
-    else if (A.data.tokens >= price) btn = `<button type="button" class="primary" data-act="buy">Débloquer pour ${fmt(price)} jetons</button>`;
-    else btn = `<button type="button" data-act="tokens">Il te manque ${fmt(price - A.data.tokens)} jetons</button>`;
+    if (equipped) btn = `<button type="button" disabled>${t('equipped')}</button>`;
+    else if (owned) btn = `<button type="button" class="primary" data-act="equip">${t('equip')}</button>`;
+    else if (locked) btn = `<button type="button" class="primary" data-act="gopack" data-pack="${locked.id}">${t('viewPack', VR.packName(locked))}</button>`;
+    else if (A.data.tokens >= price) btn = `<button type="button" class="primary" data-act="buy">${t('unlockFor', fmt(price))}</button>`;
+    else btn = `<button type="button" data-act="tokens">${t('needMore', fmt(price - A.data.tokens))}</button>`;
     d.innerHTML = `<h3>${esc(name)}</h3><p>${esc(desc)}</p><div>${btn}</div>`;
   },
   async act(a, el) {
@@ -817,22 +975,22 @@ const UI = VR.UI = {
     if (a === 'equip') {
       if (pk) for (const i of VR.ITEMS.filter(i => i.pack === id)) await A.equip(i.id);
       else await A.equip(id);
-      this.toast('Équipé');
+      this.toast(t('equipped'));
     }
-    if (a === 'buy' && await (pk ? A.buyPack(id) : A.buyItem(id))) { VR.Audio.play('buy'); this.toast('Débloqué et équipé'); }
+    if (a === 'buy' && await (pk ? A.buyPack(id) : A.buyItem(id))) { VR.Audio.play('buy'); this.toast(t('unlockedEquipped')); }
     this.refresh(); this.select(id);
   },
   buyTokens(id) {
     const p = VR.TOKEN_PACKS.find(p => p.id === id), m = $('#modal'), ok = $('#mOk');
-    m.querySelector('h3').textContent = p.name;
-    m.querySelector('p').textContent = `${fmt(p.tokens)} jetons pour ${p.price}`;
-    m.hidden = false; ok.disabled = false; ok.textContent = "Confirmer l'achat"; $('#mNo').disabled = false;
+    m.querySelector('h3').textContent = VR.packName(p);
+    m.querySelector('p').textContent = `${fmt(p.tokens)} ${t('tokens')} ${t('for')} ${VR.packPrice(p)}`;
+    m.hidden = false; ok.disabled = false; ok.textContent = t('confirmPurchase'); $('#mNo').disabled = false;
     $('#mNo').onclick = () => m.hidden = true;
     ok.onclick = async () => {
-      ok.disabled = $('#mNo').disabled = true; ok.textContent = 'Paiement en cours…';
+      ok.disabled = $('#mNo').disabled = true; ok.textContent = t('processing');
       const r = await VR.Payments.purchase(id);
       m.hidden = true;
-      if (r.ok) { VR.Audio.play('buy'); this.toast(`+${fmt(r.tokens)} jetons`); this.refresh(); this.renderDetail(); }
+      if (r.ok) { VR.Audio.play('buy'); this.toast(`+${fmt(r.tokens)} ${t('tokens')}`); this.refresh(); this.renderDetail(); }
     };
   },
   hud(sim, me, dt) {
@@ -859,8 +1017,8 @@ const UI = VR.UI = {
   },
   end(sim, me, earned) {
     const rank = [...sim.players].sort((a, b) => b.score - a.score).indexOf(me) + 1;
-    $('#overTitle').textContent = rank === 1 ? 'Victoire' : `${rank}e place`;
-    $('#overStats').innerHTML = `<div><b>${fmt(me.score)}</b>points</div><div><b>${me.kos}</b>KO</div><div><b>x${me.bestCombo || 1}</b>meilleur combo</div><div class="g"><b>+${fmt(earned)}</b>jetons</div>`;
+    $('#overTitle').textContent = rank === 1 ? t('win') : t('rank', rank);
+    $('#overStats').innerHTML = `<div><b>${fmt(me.score)}</b>${t('points')}</div><div><b>${me.kos}</b>KO</div><div><b>x${me.bestCombo || 1}</b>${t('bestCombo')}</div><div class="g"><b>+${fmt(earned)}</b>${t('tokens')}</div>`;
     $('#overBoard').innerHTML = this.rows(sim, me, 5);
     this.show('over');
   },
@@ -915,23 +1073,16 @@ try {
     navigator.serviceWorker.register('sw.js').catch(() => {});
   }
 } catch (e) {}
-const { $ } = VR.UI, UI = VR.UI, A = VR.Account;
+const { $ } = VR.UI, UI = VR.UI, A = VR.Account, t = VR.t;
 await A.init();
-const TIPS = [
-  'Astuce : percute un rival en plein boost pour faire un KO (+100 points).',
-  'Astuce : les orbes rechargent ton boost (+14) et donnent +5 points.',
-  'Astuce : éjecte le porteur de la couronne pour doubler tes points de KO.',
-  'Astuce : enchaîne les KO en moins de 4 secondes pour monter ton combo jusqu’à x5.',
-  'Astuce : le bouclier te protège 1,6 s après chaque réapparition.',
-];
-A.dailyBonus().then(b => { if (b > 0) { UI.toast('Bonus du jour : +100 jetons'); UI.refresh(); } });
+A.dailyBonus().then(b => { if (b > 0) { UI.toast(t('dailyBonus')); UI.refresh(); } });
 const R = new VR.Renderer($('#game'));
 let sim, me = null, state = 'title', endT = 0;
 
 function newMatch(withPlayer) {
   sim = new VR.Sim(); me = null; R.fx.ps.length = 0; R.texts.length = 0;
   const names = [...VR.BOTS].sort(() => Math.random() - .5);
-  if (withPlayer) me = sim.addPlayer(A.data.name || 'Toi', { ...A.data.loadout }, false);
+  if (withPlayer) me = sim.addPlayer(A.data.name || t('you'), { ...A.data.loadout }, false);
   const rand = t => { const l = VR.ITEMS.filter(i => i.type === t); return l[Math.random()*l.length|0].id; };
   while (sim.players.length < VR.CFG.players)
     sim.addPlayer(names.pop(), { body:rand('body'), trail:rand('trail'), boom:rand('boom') }, true);
@@ -996,7 +1147,7 @@ bb.addEventListener('pointerdown', e => { e.preventDefault(); bb.setPointerCaptu
 for (const ev of ['pointerup','pointercancel','lostpointercapture']) bb.addEventListener(ev, () => input.tboost = false);
 function touchUI() {
   document.body.classList.add('touch'); $('#touch').hidden = false;
-  $('#hint').textContent = 'Glisse pour conduire, BOOST pour foncer';
+  $('#hint').textContent = t('hintTouch');
 }
 if (matchMedia('(pointer: coarse)').matches) { input.mode = 'touch'; touchUI(); }
 
@@ -1006,12 +1157,12 @@ function start() {
   document.activeElement?.blur?.();
   newMatch(true); state = 'play'; input.down = false;
   input.mx = R.w/2; input.my = R.h/2 - 100;
-  if (!document.body.classList.contains('touch')) $('#hint').textContent = 'Souris ou WASD pour conduire · Espace ou clic pour booster · Percute en boost pour faire un KO';
+  if (!document.body.classList.contains('touch')) $('#hint').textContent = t('hintKeys');
   $('#hint').hidden = false; clearTimeout(start.t); start.t = setTimeout(() => $('#hint').hidden = true, 6500);
   $('#feed').innerHTML = ''; UI.show(null);
 }
 function menu() { state = 'title'; newMatch(false); UI.show('title');
-  const tip = $('#tip'); if (tip) tip.textContent = TIPS[Math.random() * TIPS.length | 0]; }
+  const tip = $('#tip'); if (tip) { const tips = VR.t('tips'); tip.textContent = tips[Math.random() * tips.length | 0]; } }
 function finish() {
   state = 'over'; endT = .9;
   const T = VR.CFG.tokens, rank = [...sim.players].sort((a, b) => b.score - a.score).indexOf(me);
@@ -1026,11 +1177,11 @@ function handle(e) {
     case 'ko':
       R.fx.boom(e.x, e.y, VR.item(e.killer.loadout.boom));
       if (state !== 'play') break;
-      UI.feed(`${e.killer.name} a éjecté ${e.victim.name}${e.crowned ? ' (couronne)' : ''}`);
+      UI.feed(t('ejectedFeed', e.killer.name, e.victim.name, e.crowned));
       if (e.killer === me) {
         R.shake = 16; VR.Audio.play('ko', me.combo); R.text(e.x, e.y - 40, '+' + e.pts, '#ffd166', 38 + me.combo*5);
         const c = $('#combo'); c.classList.remove('pop'); void c.offsetWidth; c.classList.add('pop');
-        if (me.combo >= 3) UI.feed(`Série de ${me.combo} KO !`);
+        if (me.combo >= 3) UI.feed(t('streak', me.combo));
         navigator.vibrate?.(35);
       } else if (e.victim === me) { R.shake = 26; VR.Audio.play('dead'); navigator.vibrate?.(90); }
       break;
@@ -1043,7 +1194,7 @@ function handle(e) {
       if (mine) VR.Audio.play('orb');
       break;
     case 'power':
-      if (mine) { VR.Audio.play('power'); R.text(e.x, e.y - 40, VR.POWER[e.kind].l, VR.POWER[e.kind].c); }
+      if (mine) { VR.Audio.play('power'); R.text(e.x, e.y - 40, VR.powerLabel(e.kind), VR.POWER[e.kind].c); }
       break;
     case 'end': if (state === 'play') finish(); break;
   }
@@ -1054,7 +1205,7 @@ $('#name').value = A.data.name;
 $('#play').onclick = start; $('#again').onclick = start;
 $('#quit').onclick = () => { if (!$('#garage').hidden) UI.from = 'title'; menu(); };
 $('#closeGarage').onclick = () => UI.closeGarage();
-$('#mute').onclick = e => { VR.Audio.on = !VR.Audio.on; VR.Audio.unlock(); e.currentTarget.textContent = 'Son : ' + (VR.Audio.on ? 'oui' : 'non'); e.currentTarget.blur(); };
+$('#mute').onclick = e => { VR.Audio.on = !VR.Audio.on; VR.Audio.unlock(); e.currentTarget.textContent = t(VR.Audio.on ? 'soundOn' : 'soundOff'); e.currentTarget.blur(); };
 document.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
   if (b.dataset.open === 'garage') { VR.Audio.unlock(); UI.openGarage(state === 'over' ? 'over' : 'title'); }
@@ -1063,7 +1214,19 @@ document.addEventListener('click', e => {
   else if (b.dataset.act) UI.act(b.dataset.act, b);
   else if (b.dataset.buytokens) UI.buyTokens(b.dataset.buytokens);
 });
-UI.refresh(); menu();
+UI.refresh(); menu(); UI.applyLang();
+
+// Language switcher: same contract as the portal — ?lang= wins, then
+// localStorage bearhub_lang, then English. Re-renders the visible screen.
+const langSel = $('#lang');
+langSel.value = VR.lang;
+langSel.addEventListener('change', () => {
+  VR.setLang(langSel.value);
+  UI.applyLang();
+  if (state === 'title') { const tips = VR.t('tips'); $('#tip').textContent = tips[Math.random() * tips.length | 0]; }
+  else if (state === 'over') UI.end(sim, me, finish.earned);
+  else if (state === 'play' && !$('#hint').hidden) $('#hint').textContent = document.body.classList.contains('touch') ? t('hintTouch') : t('hintKeys');
+});
 
 // Boucle : simulation à pas fixe (60 Hz), rendu à la fréquence de l'écran.
 const STEP = 1/60; let last = performance.now(), acc = 0;
